@@ -40,7 +40,7 @@ INPUT=$(cat)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // ""')
 
 # Fast-path: command doesn't contain `git push` at all.
-if ! echo "$COMMAND" | grep -qE '(^|[[:space:]&;|(])git[[:space:]]+push\b'; then
+if ! grep -qE '(^|[[:space:]&;|(])git[[:space:]]+push\b' <<<"$COMMAND"; then
   exit 0
 fi
 
@@ -62,7 +62,7 @@ REMOTE_URL=$(git -C "$TARGET_CWD" remote get-url origin 2>/dev/null || echo "")
 [ -n "$REMOTE_URL" ] || exit 0
 
 # proxy URL 判定: `local_proxy@127.0.0.1:<port>` を含むなら scope 内想定
-if echo "$REMOTE_URL" | grep -q 'local_proxy@127\.0\.0\.1:'; then
+if grep -q 'local_proxy@127\.0\.0\.1:' <<<"$REMOTE_URL"; then
   # mode 2 (proxy 経由だが allowlist 外) は container 内から判断できないので
   # pass through。proxy 側の 502 error message のほうが原因明確。
   exit 0
@@ -91,7 +91,7 @@ PRE_CLONE_HAS_PROXY=""
 if [ -n "$REPO_NAME" ] && [ -d "/home/user/${REPO_NAME}/.git" ]; then
   PRE_CLONE_DIR="/home/user/${REPO_NAME}"
   PRE_REMOTE=$(git -C "$PRE_CLONE_DIR" remote get-url origin 2>/dev/null || echo "")
-  if echo "$PRE_REMOTE" | grep -q 'local_proxy@127\.0\.0\.1:'; then
+  if grep -q 'local_proxy@127\.0\.0\.1:' <<<"$PRE_REMOTE"; then
     PRE_CLONE_HAS_PROXY="yes"
   fi
 fi

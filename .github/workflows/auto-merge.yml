@@ -1,19 +1,27 @@
 name: auto-merge
 
-# Once a PR is open and not a draft, ask GitHub to merge it as soon as the
-# branch protection requirements on the target branch are satisfied. The
-# actual merge gate is the branch protection rule, not this workflow — this
-# workflow just flips the "auto-merge" flag on the PR via the gh CLI.
+# ippoan/ci-workflows の auto-merge.yml reusable workflow を呼ぶ。
+# reusable 側で次の 2 段を行う:
+#   1. `Secret Scan (gitleaks)` — PR で足された commit 範囲 (base..head) を
+#      gitleaks で検査する。検出があると Auto Merge は skip され merge されない
+#      (ippoan/ci-workflows#191)。誤検知は該当行に `gitleaks:allow` か、
+#      fingerprint を repo 直下の `.gitleaksignore` に足す。
+#   2. `Auto Merge` — 兄弟 check (test.yml の ci / shellcheck 等) が全部成功
+#      するまで待ってから、GitHub App token で `gh pr merge --auto --squash`
+#      を叩く。
 #
-# Prerequisites (configured once, in the repo's Settings):
-#   - General → "Allow auto-merge" is ON
-#   - Branches → Branch protection for `master` requires the
-#     `ci / shellcheck` and `ci / test (...)` checks (the two jobs from
-#     `test.yml`). Without that, auto-merge would merge instantly with no
-#     gating, which is not the intent.
+# 注意: `main` には required status checks が設定されていない。旧実装
+# (`gh pr merge --auto` を叩くだけ) では PR を開いた瞬間に merge され得た。
+# 今は reusable の verify_all_checks が兄弟 check の成功を待つが、branch
+# protection 側にも `ci / shellcheck` / `ci / test (...)` を required に
+# 入れるのが本来の形。
+#
+# Trigger は `pull_request` (`pull_request_target` ではない): public repo では
+# `pull_request_target` が既定で制限される。fork PR は secrets が渡らないので
+# 対象外。
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, ready_for_review, reopened, synchronize]
 
 permissions:
@@ -21,12 +29,9 @@ permissions:
   contents: write
 
 jobs:
-  enable-auto-merge:
-    if: github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
-    steps:
-      - name: Enable auto-merge (squash)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+  auto-merge:
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: ippoan/ci-workflows/.github/workflows/auto-merge.yml@main
+    secrets: inherit

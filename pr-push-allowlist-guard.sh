@@ -27,7 +27,7 @@ INPUT=$(cat)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // ""')
 
 # pr-push.sh 起動でなければ何もしない
-if ! echo "$COMMAND" | grep -qE 'pr-push/scripts/pr-push\.sh|/pr-push '; then
+if ! grep -qE 'pr-push/scripts/pr-push\.sh|/pr-push ' <<<"$COMMAND"; then
   exit 0
 fi
 
@@ -60,12 +60,12 @@ REMOTE_URL=$(git -C "$TARGET_CWD" remote get-url origin 2>/dev/null || echo "")
 OWNER_NAME=$(echo "$REMOTE_URL" \
   | sed -E 's|^https?://[^/]+/||; s|^git@[^:]+:||; s|^ssh://git@[^/]+/||; s|\.git$||')
 # OWNER_NAME = "owner/name" 形式を期待
-if ! echo "$OWNER_NAME" | grep -qE '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; then
+if ! grep -qE '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$' <<<"$OWNER_NAME"; then
   exit 0
 fi
 
 # allowlist 照合 (コメント行・空行を除去)
-if grep -vE '^\s*(#|$)' "$ALLOWLIST" | grep -qxF "$OWNER_NAME"; then
+if grep -qxF "$OWNER_NAME" < <(grep -vE '^\s*(#|$)' "$ALLOWLIST"); then
   jq -n --arg repo "$OWNER_NAME" '{
     "hookSpecificOutput": {
       "hookEventName": "PreToolUse",
