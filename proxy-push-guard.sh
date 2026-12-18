@@ -91,7 +91,7 @@ PRE_CLONE_HAS_PROXY=""
 if [ -n "$REPO_NAME" ] && [ -d "/home/user/${REPO_NAME}/.git" ]; then
   PRE_CLONE_DIR="/home/user/${REPO_NAME}"
   PRE_REMOTE=$(git -C "$PRE_CLONE_DIR" remote get-url origin 2>/dev/null || echo "")
-  if echo "$PRE_REMOTE" | grep -q 'local_proxy@127\.0\.0\.1:'; then
+  if grep -q 'local_proxy@127\.0\.0\.1:' <<<"$PRE_REMOTE"; then
     PRE_CLONE_HAS_PROXY="yes"
   fi
 fi

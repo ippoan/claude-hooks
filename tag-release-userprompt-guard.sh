@@ -29,20 +29,20 @@ case "$TOOL_NAME" in
     # tag-release.sh スクリプト直接呼び (optional bash/sh wrapper + optional path prefix)
     # ブロック: `bash ~/path/tag-release.sh`, `./tag-release.sh`, `tag-release.sh` 等
     # 通過: `git commit -m "...tag-release.sh..."`, `echo "tag-release.sh"` 等
-    if echo "$CMD" | grep -qE "${ANCHOR}((bash|sh|zsh|exec|source)[[:space:]]+)?([^ ]*/)?tag-release\.sh\b"; then
+    if grep -qE "${ANCHOR}((bash|sh|zsh|exec|source)[[:space:]]+)?([^ ]*/)?tag-release\.sh\b" <<<"$CMD"; then
       INVOKES=true
     fi
     # git tag -a v1.2.3 形式 (新規セマンティックバージョン tag)
-    if echo "$CMD" | grep -qE "${ANCHOR}git tag (-[afsm][^ ]* )*v[0-9]+\.[0-9]+\.[0-9]+"; then
+    if grep -qE "${ANCHOR}git tag (-[afsm][^ ]* )*v[0-9]+\.[0-9]+\.[0-9]+" <<<"$CMD"; then
       INVOKES=true
     fi
     # git push origin v* (tag push)
-    if echo "$CMD" | grep -qE "${ANCHOR}git push [^ ]+ v[0-9]+\.[0-9]+\.[0-9]+"; then
+    if grep -qE "${ANCHOR}git push [^ ]+ v[0-9]+\.[0-9]+\.[0-9]+" <<<"$CMD"; then
       INVOKES=true
     fi
     # gh workflow run tag-release.yml (workflow_dispatch 経由)
     # 例: gh workflow run tag-release.yml --repo owner/repo -f bump=patch
-    if echo "$CMD" | grep -qE "${ANCHOR}gh workflow run[[:space:]]+([^ ]*/)?tag-release\.yml\b"; then
+    if grep -qE "${ANCHOR}gh workflow run[[:space:]]+([^ ]*/)?tag-release\.yml\b" <<<"$CMD"; then
       INVOKES=true
     fi
     ;;
@@ -74,9 +74,9 @@ if [[ -n "$TRANSCRIPT_PATH" && -f "$TRANSCRIPT_PATH" ]]; then
 
   # 1) スラッシュコマンド (/tag-release) または
   # 2) <command-name>tag-release</command-name> (UI 経由 inject)
-  if echo "$RECENT_USER_TEXT" | grep -qE '(^|[^a-zA-Z0-9_-])/tag-release([^a-zA-Z0-9_-]|$)'; then
+  if grep -qE '(^|[^a-zA-Z0-9_-])/tag-release([^a-zA-Z0-9_-]|$)' <<<"$RECENT_USER_TEXT"; then
     ALLOW=true
-  elif echo "$RECENT_USER_TEXT" | grep -qE '<command-name>tag-release</command-name>'; then
+  elif grep -qE '<command-name>tag-release</command-name>' <<<"$RECENT_USER_TEXT"; then
     ALLOW=true
   fi
 fi

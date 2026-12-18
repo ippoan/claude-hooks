@@ -41,7 +41,7 @@ ARGS="$(printf '%s' "$INPUT" | jq -r '.tool_input.args // ""')"
 
 # args が `repos=` を含むかチェック。
 # 行頭、prose 内 (空白 or `,` の後) いずれでも match させる。
-if printf '%s' "$ARGS" | grep -qE '(^|[[:space:],])repos='; then
+if grep -qE '(^|[[:space:],])repos=' <<<"$ARGS"; then
   cat >&2 <<'EOF'
 ::error::open-multirepo: args に `repos=` を含む narrowed scope 呼び出しを block しました。
 

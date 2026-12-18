@@ -52,16 +52,16 @@ BRANCH_RE="^[0-9]+-(${TYPES_ALT})-[a-z0-9-]+$"
 
 # --- 1. 対象 command から branch 名を抽出 ---
 BRANCH=""
-if echo "$CMD" | grep -qE "${ANCHOR}git[[:space:]]+worktree[[:space:]]+add\b"; then
+if grep -qE "${ANCHOR}git[[:space:]]+worktree[[:space:]]+add\b" <<<"$CMD"; then
   # -b <name> 指定があればそれを使う、なければ最後の引数 (attaching existing branch)
-  if echo "$CMD" | grep -qE -- '-b[[:space:]]+[^ ]+'; then
+  if grep -qE -- '-b[[:space:]]+[^ ]+' <<<"$CMD"; then
     BRANCH=$(echo "$CMD" | grep -oE -- '-b[[:space:]]+[^ ]+' | head -1 | awk '{print $2}')
   else
     BRANCH=$(echo "$CMD" | awk '{print $NF}')
   fi
-elif echo "$CMD" | grep -qE "${ANCHOR}git[[:space:]]+checkout[[:space:]]+-b\b"; then
+elif grep -qE "${ANCHOR}git[[:space:]]+checkout[[:space:]]+-b\b" <<<"$CMD"; then
   BRANCH=$(echo "$CMD" | sed -nE 's/.*checkout[[:space:]]+-b[[:space:]]+([^ ]+).*/\1/p')
-elif echo "$CMD" | grep -qE "${ANCHOR}git[[:space:]]+switch[[:space:]]+-c\b"; then
+elif grep -qE "${ANCHOR}git[[:space:]]+switch[[:space:]]+-c\b" <<<"$CMD"; then
   BRANCH=$(echo "$CMD" | sed -nE 's/.*switch[[:space:]]+-c[[:space:]]+([^ ]+).*/\1/p')
 else
   # 対象外コマンド
